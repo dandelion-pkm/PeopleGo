@@ -1,0 +1,26 @@
+#pend{min-height:56px;min-width:56px}
+#back.h{visibility:hidden}
+.ins{display:flex;align-items:center;gap:var(--s2);min-height:100px}
+.ins p{flex:1;margin:0;font-size:clamp(1.5rem,5.5vw,2.1rem);font-weight:700;line-height:1.25}
+.ins button{font-size:1.8rem}
+#stg{min-height:170px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:var(--s1);text-align:center;font-size:5rem;line-height:1.1}
+#stg svg{width:130px;height:130px}
+#stg small{font-size:1.4rem;background:var(--kt);border:3px solid var(--ln);border-radius:20px;padding:var(--s1) var(--s2)}
+.wd{font-size:3rem}
+.ch{display:flex;flex-wrap:wrap;gap:var(--s2);justify-content:center;min-height:150px}
+.op{flex:1 1 130px;max-width:210px;min-height:140px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:var(--s1);font-weight:700;font-size:1.15rem}
+.op .e{font-size:3.2rem;line-height:1}
+.op svg{width:72px;height:72px}
+.op.ok{background:var(--ok);border-color:var(--ac)}
+.op.no{opacity:.35}
+.op.hd{visibility:hidden}
+.fb{min-height:80px;display:flex;align-items:center;justify-content:center;gap:var(--s2);text-align:center;font-size:1.45rem;font-weight:700;flex-wrap:wrap}
+#sx{font-size:2.4rem}
+#sx:not(:empty){animation:pop 1.2s ease both}
+@keyframes pop{from{opacity:0;transform:scale(.7)}to{opacity:1;transform:none}}
+.pr{align-self:center;min-width:200px;font-size:1.4rem;font-weight:700;background:var(--ac);color:var(--on);border-color:var(--ac)}
+.dt{display:flex;justify-content:center;gap:var(--s2);min-height:24px}
+.dt i{width:18px;height:18px;border-radius:50%;border:3px solid var(--ln);transition:background .8s}
+.dt i.on{background:var(--ac);border-color:var(--ac)}
+.end{display:flex;flex-direction:column;align-items:center;gap:var(--s2);padding-top:var(--s3);text-align:center}
+.b5{font-size:4.5rem}

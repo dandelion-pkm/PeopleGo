@@ -1,0 +1,1 @@
+@media(prefers-reduced-motion:reduce){*{animation:none!important}button,.sl,.dt i{transition:none}#ci,#ci.bg{transform:scale(.8);opacity:.55;transition:opacity var(--d,4s)}#ci.bg{opacity:1}#ar .bd{transition:none}}
