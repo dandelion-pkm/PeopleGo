@@ -21,9 +21,25 @@ document.addEventListener('keydown',e=>{if(e.ctrlKey&&e.shiftKey&&e.key.toLowerC
   if(k=='ArrowRight'||k=='ArrowDown')HK.mv&&HK.mv(1);if(k=='ArrowLeft'||k=='ArrowUp')HK.mv&&HK.mv(-1);
   if(k=='Enter'||k==' '||k=='ArrowRight'){HK.ok&&HK.ok();HK.hold&&HK.hold(1)}if(/^[1-3]$/.test(k))HK.pick&&HK.pick(+k-1)});
 document.addEventListener('keyup',e=>{if(HK.hold&&['Enter',' ','ArrowRight'].includes(e.key))HK.hold(0)});
-let gp0={};(function poll(){const g=navigator.getGamepads?[...navigator.getGamepads()].find(Boolean):null;
-  if(g&&SS.lk&&SS.ctl=='gamepad'&&$('pn').hidden){const b=i=>g.buttons[i]&&g.buttons[i].pressed,ax=g.axes[0]||0,l=b(14)||ax<-.5,r=b(15)||ax>.5,a=!!b(0);
-    if(r&&!gp0.r)HK.mv&&HK.mv(1);if(l&&!gp0.l)HK.mv&&HK.mv(-1);if(a&&!gp0.a)HK.ok&&HK.ok();if(a!=gp0.a&&HK.hold)HK.hold(a?1:0);gp0={l,r,a}}requestAnimationFrame(poll)})();
+/* Gamepad: analog = kursor, L1/L2/R1/R2 = tombol aksi (klik, tahan untuk menyeret), D-pad = pindah pilihan.
+   Peramban tidak bisa menggerakkan mouse komputer, jadi kursornya digambar di dalam aplikasi. */
+const AKSI=[4,5,6,7],kr=document.createElement('div');
+kr.style.cssText='position:fixed;width:56px;height:56px;margin:-28px 0 0 -28px;border:7px solid #111;border-radius:50%;background:rgba(211,47,47,.6);box-shadow:0 0 0 4px #fff;pointer-events:none;z-index:50;display:none';
+document.body.append(kr);
+let gp0={},kx=innerWidth/2,ky=innerHeight/2,tl=0,drag=null;
+(function poll(now=0){const dt=Math.min(50,now-tl);tl=now;const g=navigator.getGamepads?[...navigator.getGamepads()].find(Boolean):null;
+  if(g&&SS.lk&&SS.ctl=='gamepad'&&$('pn').hidden){const b=i=>!!(g.buttons[i]&&g.buttons[i].pressed),dz=v=>Math.abs(v||0)>.2?v:0,x=dz(g.axes[0]),y=dz(g.axes[1]),
+    l=b(14)||b(12),r=b(15)||b(13),a=AKSI.some(b),ev=()=>({clientX:kx,clientY:ky});
+    if(x||y){kx=Math.min(innerWidth,Math.max(0,kx+x*dt*.5));ky=Math.min(innerHeight,Math.max(0,ky+y*dt*.5));kr.style.display='block';if(drag)drag.move(ev())}
+    if((r&&!gp0.r)||(l&&!gp0.l)){kr.style.display='none';HK.mv&&HK.mv(r?1:-1)}
+    kr.style.left=kx+'px';kr.style.top=ky+'px';
+    if(a!=!!gp0.a){const kursor=kr.style.display!='none';
+      if(a&&kursor){const t=document.elementFromPoint(kx,ky),btn=t&&t.closest('button');if(btn&&btn.id!='kunci')btn.click();else if(HK.cur&&HK.cur.down(ev()))drag=HK.cur}
+      else if(a){HK.ok&&HK.ok();HK.hold&&HK.hold(1)}
+      else{if(drag)drag.up();drag=null;HK.hold&&HK.hold(0)}}
+    gp0={l,r,a}}
+  else{kr.style.display='none';gp0={};drag=null}
+  requestAnimationFrame(poll)})();
 
 function setup(){unlock();stopAll();$('ttl').textContent='Teman Belajar';
   M.innerHTML=`<h1>Teman Belajar</h1><p class="sub">Pendamping: isi nama, pilih grade, lalu tekan Mulai. Layar akan dikunci.</p>
@@ -41,7 +57,7 @@ function next(){stopAll();const g=GAMES[SS.gi];if(!g)return finish();$('ttl').te
   const go=()=>{stopAll();g.run()};
   M.innerHTML=`<div class="end"><div class="b5" aria-hidden="true">${g.e}</div><h1>${g.n}</h1><div class="ins" style="justify-content:center"><p style="text-align:center">${g.say}</p></div><button class="pr" id="mu">Mulai</button></div>`;
   $('mu').onclick=go;HK.ok=go;later(()=>say(g.say),500);$('mu').focus({preventScroll:true})}
-function finish(){stopAll();$('ttl').textContent='Selesai';const a=RW();a.push({t:new Date().toISOString(),n:SS.nama,g:SS.gr,c:SS.ctl,r:SS.res});wr(a.slice(-200));
+function finish(){stopAll();$('ttl').textContent='Selesai';const a=RW();a.push({t:new Date().toISOString(),n:SS.nama,g:SS.gr,c:SS.ctl,r:SS.res});wr(a.slice(-200));kirim({sesi:a[a.length-1]});
   snd('e');later(()=>say(`Selesai! Hebat, ${SS.nama}!`),900);
   M.innerHTML=`<div class="end"><div class="b5" style="color:var(--ac)" aria-hidden="true">★★★</div><h1>Selesai! ${esc(SS.nama)} hebat!</h1><div class="row"><button class="pr" id="ag">Main lagi</button><button id="sl">Selesai</button></div><p class="sub">Pendamping: tekan Selesai untuk membuka layar dan melihat hasil di Panel Pendamping.</p></div>`;
   $('sl').onclick=setup;$('ag').onclick=start;HK.ok=start;$('ag').focus({preventScroll:true})}

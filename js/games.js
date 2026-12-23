@@ -33,13 +33,15 @@ function matchGame(id){const G=GR[SS.gr],R=SS.res[id]={b:0,u:0,h:0,t:0,w:0,ds:0,
     HK={mv:v=>{if(!lk){sel=(sel+v+n)%n;mark()}},ok:()=>pick(sel),pick:i=>{if(i<n)pick(i)}};
     $('kb').innerHTML='';if(SS.ctl=='ketuk')T.forEach((x,i)=>{const b=document.createElement('button');b.className='kb';b.setAttribute('aria-label',TB[x][0]);
       if(id=='warna'){b.textContent=TB[x][0];Object.assign(b.style,{background:TB[x][1],color:TB[x][2]})}else b.innerHTML=shp(x,'#fff');b.onclick=()=>pick(i);$('kb').append(b)});
-    if(SS.ctl=='seret'){let off=null,mv=0;
-      it.onpointerdown=e=>{if(lk)return;it.setPointerCapture(e.pointerId);const q=rel(e);off={x:q.x-c.x,y:q.y-c.y};mv=0;it.classList.add('g')};
-      it.onpointermove=e=>{if(!off)return;const q=rel(e);c={x:cp(q.x-off.x,50,W-50),y:cp(q.y-off.y,50,H-50)};if(d(c,a0)>25)mv=1;put(it,c,100)};
-      const up=()=>{if(!off)return;off=null;it.classList.remove('g');let b=-1,m=sz*.8;tc.forEach((p,i)=>{if(d(c,p)<m){m=d(c,p);b=i}});if(b>=0){lastD=m;pick(b)}else{back();if(mv)miss(1)}};it.onpointerup=up;it.onpointercancel=up}}
+    if(SS.ctl=='seret'||SS.ctl=='gamepad'){let off=null,mv=0;
+      const down=e=>{if(lk)return false;const q=rel(e);off={x:q.x-c.x,y:q.y-c.y};mv=0;it.classList.add('g');return true};
+      const move=e=>{if(!off)return;const q=rel(e);c={x:cp(q.x-off.x,50,W-50),y:cp(q.y-off.y,50,H-50)};if(d(c,a0)>25)mv=1;put(it,c,100)};
+      const up=()=>{if(!off)return;off=null;it.classList.remove('g');let b=-1,m=sz*.8;tc.forEach((p,i)=>{if(d(c,p)<m){m=d(c,p);b=i}});if(b>=0){lastD=m;pick(b);lastD=null}else{back();if(mv)miss(1)}};
+      if(SS.ctl=='seret'){it.onpointerdown=e=>{if(down(e))it.setPointerCapture(e.pointerId)};it.onpointermove=move;it.onpointerup=up;it.onpointercancel=up}
+      else HK.cur={down:e=>d(rel(e),c)<70&&down(e),move,up}}}
   const rel=e=>{const q=ar.getBoundingClientRect();return{x:e.clientX-q.left,y:e.clientY-q.top}};
   const back=()=>{c=a0;put(it,a0,100)};
-  function pick(i){if(lk)return;if(T[i]==P[k]){lk=1;if(!bad)R.b++;R.t++;R.w+=tm();if(SS.ctl=='seret'&&lastD!=null){R.ds+=Math.min(1,lastD/(sz*.8));R.dc++}c=tc[i];put(it,c,sz-20);els[i].classList.add('f');good();later(adv,1600)}else{miss(0)}}
+  function pick(i){if(lk)return;if(T[i]==P[k]){lk=1;if(!bad)R.b++;R.t++;R.w+=tm();if(lastD!=null){R.ds+=Math.min(1,lastD/(sz*.8));R.dc++}c=tc[i];put(it,c,sz-20);els[i].classList.add('f');good();later(adv,1600)}else{miss(0)}}
   /* m=0: salah pilih tujuan (kognitif); m=1: bola dilepas di luar semua tujuan (meleset, motorik) */
   function miss(m){bad++;R.u++;m?R.km++:R.ks++;oops();it.classList.add('sk');later(()=>it.classList.remove('sk'),450);back();if(bad>=MAXGAGAL)return help();if(bad>=G.cue)hand()}
   function help(){lk=1;R.h++;R.t++;R.w+=tm();const i=T.indexOf(P[k]),t='Ayo kita coba bersama.';hand();$('sm').textContent=t;$('sx').textContent='';say(t);
@@ -61,13 +63,15 @@ function polaGame(){const G=GR[SS.gr],R=SS.res.pola={b:0,u:0,h:0,t:0,w:0,ds:0,dc
     e('circle',{cx:pt[N].x,cy:pt[N].y,r:30,fill:'#fff',stroke:'#111','stroke-width':5,'stroke-dasharray':'9 7'});
     cr=e('circle',{r:24,fill:'#D32F2F',stroke:'#111','stroke-width':5});hd=e('text',{x:pt[0].x-72,y:pt[0].y,'font-size':50,'dominant-baseline':'central'},'👉');hd.style.filter='grayscale(1) contrast(1.6)';hd.style.display=G.cue==0?'':'none';
     dr=()=>{j.style.strokeDasharray=L*p/N+' '+(L+10);cr.setAttribute('cx',pt[p].x);cr.setAttribute('cy',pt[p].y)};dr();
-    const t=SS.ctl=='seret'?'Geser bola mengikuti garis sampai ujung.':'Tahan tombol agar bola berjalan sampai ujung.';
+    const t=SS.ctl=='seret'?'Geser bola mengikuti garis sampai ujung.':SS.ctl=='gamepad'?'Arahkan ke bola, tahan tombol, lalu ikuti garis.':'Tahan tombol agar bola berjalan sampai ujung.';
     $('ip').textContent=t;$('sm').textContent='';$('sx').textContent='';dots(r,G.pt.length);snd('i');if(G.v)later(()=>say(t),600);
     const hold=v=>{if(lk)return;if(v&&!iv)iv=setInterval(()=>{p=Math.min(N,p+1);dr();if(p>=N)win()},70);else if(!v)stp()};HK={hold};
     $('kb').innerHTML='';if(SS.ctl=='ketuk'){const b=document.createElement('button');b.className='kb';b.textContent='Tahan di sini';b.onpointerdown=()=>hold(1);['pointerup','pointerleave','pointercancel'].forEach(v=>b.addEventListener(v,()=>hold(0)));$('kb').append(b)}
-    if(SS.ctl=='seret'){const co=ev=>{const q=sg.createSVGPoint();q.x=ev.clientX;q.y=ev.clientY;const z=q.matrixTransform(sg.getScreenCTM().inverse());return{x:z.x,y:z.y}};
-      sg.onpointerdown=ev=>{if(!lk&&dd(co(ev),pt[0])<G.tol+35){on=1;sg.setPointerCapture(ev.pointerId)}};
-      sg.onpointermove=ev=>{if(!on)return;const q=co(ev);let b=p,m=1e9;for(let n=p;n<=Math.min(p+14,N);n++){const D=dd(q,pt[n]);if(D<m){m=D;b=n}}
+    if(SS.ctl=='seret'||SS.ctl=='gamepad'){const co=ev=>{const q=sg.createSVGPoint();q.x=ev.clientX;q.y=ev.clientY;const z=q.matrixTransform(sg.getScreenCTM().inverse());return{x:z.x,y:z.y}};
+      const down=ev=>{if(lk||dd(co(ev),pt[0])>=G.tol+35)return false;on=1;return true};
+      const move=ev=>{if(!on)return;const q=co(ev);let b=p,m=1e9;for(let n=p;n<=Math.min(p+14,N);n++){const D=dd(q,pt[n]);if(D<m){m=D;b=n}}
         R.ds+=Math.min(1,m/G.tol);R.dc++;if(m<G.tol&&b>p){p=b;dr()}if(p>=N-3){p=N;dr();on=0;win()}};
-      const up=()=>{if(!on)return;on=0;const m=p>5;p=0;dr();if(m)miss()};sg.onpointerup=up;sg.onpointercancel=up}}
+      const up=()=>{if(!on)return;on=0;const m=p>5;p=0;dr();if(m)miss()};
+      if(SS.ctl=='seret'){sg.onpointerdown=ev=>{if(down(ev))sg.setPointerCapture(ev.pointerId)};sg.onpointermove=move;sg.onpointerup=up;sg.onpointercancel=up}
+      else HK.cur={down,move,up}}}
   cl=stp;arena();path()}

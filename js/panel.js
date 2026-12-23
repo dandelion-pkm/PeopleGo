@@ -15,7 +15,7 @@ function prog(){const m=mine().slice(-10);$('pk').hidden=!m.length;if(!m.length)
   $('cv').innerHTML=n>1?`<svg viewBox="0 0 ${W} 136" role="img" aria-label="Grafik persen benar pertama per sesi"><line x1="0" y1="112" x2="${W}" y2="112" stroke="#111" stroke-width="2"/>`+A.map((a,i)=>{const h=Math.round(pc(a)*.96);return`<rect x="${i*32}" y="${112-h}" width="24" height="${h}" fill="#D32F2F" stroke="#111" stroke-width="2"/><text x="${i*32+12}" y="128" font-size="12" text-anchor="middle" fill="#111">${pc(a)}</text>`}).join('')+'</svg>':''}
 const fill=()=>{$('who').textContent=SS.nama?`${SS.nama} · Grade ${SS.gr}`:'Belum ada sesi';
   $('tb').innerHTML=rows().map(r=>`<tr>${r.map(c=>`<td>${c}</td>`).join('')}</tr>`).join('');$('sg').textContent=saran();
-  const m=mine();$('rw').textContent=m.length?`Riwayat ${SS.nama}: ${m.length} sesi tersimpan di perangkat ini.`:'';prog()};
+  const m=mine();$('rw').textContent=m.length?`Riwayat ${SS.nama}: ${m.length} sesi tersimpan.`:'';prog()};
 let lastF=null,rsT;
 const rsReset=()=>{clearTimeout(rsT);$('rs').textContent='Hapus riwayat anak';$('rs').classList.remove('cf')};
 function openP(){lastF=document.activeElement;fill();$('inf').textContent='';rsReset();$('pn').hidden=false;$('cx').focus()}
@@ -25,10 +25,10 @@ document.addEventListener('keydown',e=>{if($('pn').hidden)return;if(e.key=='Esca
   const f=[...$('pn').querySelectorAll('button,input,textarea')],a=f[0],z=f[f.length-1];
   if(e.shiftKey&&document.activeElement==a){e.preventDefault();z.focus()}else if(!e.shiftKey&&document.activeElement==z){e.preventDefault();a.focus()}});
 $('sv').onclick=()=>{const a=RW();let i=-1;a.forEach((x,j)=>{if(x.n.toLowerCase()==SS.nama.toLowerCase())i=j});
-  if(i<0){$('inf').textContent='Belum ada sesi selesai untuk anak ini.';return}a[i].k1=$('n1').value.trim();a[i].k2=$('n2').value.trim();wr(a);$('inf').textContent='Catatan disimpan pada sesi terakhir.'};
+  if(i<0){$('inf').textContent='Belum ada sesi selesai untuk anak ini.';return}a[i].k1=$('n1').value.trim();a[i].k2=$('n2').value.trim();wr(a);kirim({sesi:a[i]});$('inf').textContent='Catatan disimpan pada sesi terakhir.'};
 $('ak').onclick=()=>{closeP();setup()};
 $('rs').onclick=()=>{if(!$('rs').classList.contains('cf')){$('rs').textContent='Yakin? Ketuk lagi';$('rs').classList.add('cf');rsT=setTimeout(rsReset,4000);return}
-  wr(RW().filter(x=>x.n.toLowerCase()!=SS.nama.toLowerCase()));fill();rsReset();$('inf').textContent='Riwayat anak ini sudah dihapus.'};
+  wr(RW().filter(x=>x.n.toLowerCase()!=SS.nama.toLowerCase()));if(SS.nama)kirim({del:SS.nama});fill();rsReset();$('inf').textContent='Riwayat anak ini sudah dihapus.'};
 $('cp').onclick=()=>{const m=mine().slice(-5),t=`Ringkasan Teman Belajar\nAnak: ${SS.nama||'-'} | Grade ${SS.gr} | Kontrol: ${CTL.find(c=>c[0]==SS.ctl)[2]}\nWaktu: ${new Date().toLocaleString('id-ID')}\n`+
   rows().map(r=>`${r[0]}: benar pertama ${r[1]}, ulang ${r[2]}, dibantu ${r[3]}, waktu rata-rata ${r[4]}, ketepatan ${r[5]}, salah pilih ${r[6].split(' / ')[0]}, meleset ${r[6].split(' / ')[1]}`).join('\n')+`\nSaran: ${saran()}\nKondisi sebelum bermain: ${$('n1').value.trim()||'-'}\nRespons setelah bermain: ${$('n2').value.trim()||'-'}`+(m.length?'\nRiwayat terakhir:\n'+m.map(hist).join('\n'):'');
   const ok=()=>$('inf').textContent='Ringkasan sudah disalin.',fb=()=>{const a=document.createElement('textarea');a.value=t;document.body.append(a);a.select();try{document.execCommand('copy');ok()}catch(e){$('inf').textContent='Gagal menyalin.'}a.remove()};
