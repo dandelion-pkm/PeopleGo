@@ -1,6 +1,17 @@
 # Teman Belajar (PKM-PM, koordinasi visuomotor anak ASD)
 
-Tanpa build tool. Buka `index.html` di peramban.
+Tanpa build tool. Perlu Node.js 18 atau lebih baru, tanpa `npm install`.
+
+```
+npm start                              # komputer ini saja: http://127.0.0.1:3000
+HOST=0.0.0.0 PIN=ganti-ini npm start   # HP/tablet di Wi-Fi yang sama
+```
+Di Windows PowerShell: `$env:HOST="0.0.0.0"; $env:PIN="ganti-ini"; npm start`
+
+Saat diminta login, nama pengguna bebas, kata sandi = PIN. Riwayat tersimpan di `data/riwayat.json` (cadangkan berkas ini).
+Koneksi memakai HTTP tanpa enkripsi, jadi gunakan hanya di Wi-Fi tepercaya dan jangan dibuka ke internet.
+Lewat Wi-Fi (bukan localhost), peramban tidak bisa menahan layar tetap menyala; atur di pengaturan perangkat.
+`index.html` tetap bisa dibuka langsung tanpa server.
 
 ## Alur (notulensi observasi 22 Okt 2026)
 1. Pendamping mengisi **nama anak**, memilih **grade 4 sampai 1** dan **cara bermain**.
@@ -46,7 +57,7 @@ js/panel.js     Panel Pendamping, riwayat, ringkasan
 js/core.js, audio.js   utilitas, bunyi dan ucapan
 arsip/          modul lama (komunikasi, emosi, kognitif, dll.), tidak dimuat lagi (satu-satunya salinan)
 ```
-Riwayat sesi disimpan di `localStorage` perangkat itu saja.
+Riwayat sesi disimpan di server (`data/riwayat.json`) dan disalin ke `localStorage` perangkat.
 
 ## Batasan yang perlu ditulis di laporan
 - Tugas seret di layar melatih koordinasi mata-tangan, bukan genggam/jepit; jangan diklaim sebagai latihan motorik halus penuh.
@@ -55,3 +66,4 @@ Riwayat sesi disimpan di `localStorage` perangkat itu saja.
 - Palet merah-putih-hitam berdasar saran pendamping, bukan bukti efek warna; Cocokkan Warna bukan untuk mengajarkan warna dasar.
 - Belum ada uji ke anak, validasi ahli, atau tindak lanjut.
 "# anakhebat" 
+"# PeopleGo" 
