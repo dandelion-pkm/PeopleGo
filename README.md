@@ -36,27 +36,35 @@ Cocokkan Bentuk, Cocokkan Warna (bola ke wadah semerah/seputih/sehitam itu), Iku
 Gagal maksimal **4 kali** per soal; setelah itu game membantu dan lanjut (dicatat sebagai "dibantu").
 
 ## Kontrol
-Sentuh/mouse (seret, kursor besar), tombol besar, keyboard (panah + Enter/Spasi, atau 1 sampai 3), gamepad (D-pad/stik + tombol A).
+Sentuh/mouse (seret, kursor besar), tombol besar, keyboard (panah + Enter/Spasi, atau 1 sampai 3), gamepad (analog = kursor, L1/L2/R1/R2 = aksi, D-pad = pindah pilihan).
 Untuk Ikuti Pola pada kontrol non-seret: tahan tombol agar bola berjalan.
 
 ## Penilaian (Panel Pendamping)
-Per game dicatat: benar pertama, ulang, dibantu, **salah pilih** (pemahaman) dan **meleset** (kendali gerak) secara terpisah, waktu rata-rata per soal, dan ketepatan (seberapa dekat bola jatuh ke tengah target, atau seberapa dekat dengan garis jalur; hanya terisi pada kontrol seret).
+Per game dicatat: benar pertama, ulang, dibantu, **salah pilih** (pemahaman) dan **meleset** (kendali gerak) secara terpisah, waktu rata-rata per soal, dan ketepatan (seberapa dekat bola jatuh ke tengah target, atau seberapa dekat dengan garis jalur; hanya terisi pada kontrol seret dan kursor gamepad).
 Layar **Perkembangan** menampilkan tabel dan grafik persen benar pertama per sesi (10 sesi terakhir) untuk bahan laporan PKM.
 **Simpan catatan** menyimpan kondisi sebelum dan respons sesudah bermain pada sesi terakhir.
-Ambang saran grade ada di `AMBANG` pada `js/decision.js` (sementara, sampai ada acuan dari Mas Aji).
+Ambang saran grade ada di `THRESHOLDS` pada `js/decision.js` (sementara, sampai ada acuan dari Mas Aji).
 
 ## Desain sensorik
 Palet hanya merah, putih, hitam. Gerakan lambat, objek sedikit. Suara hanya 4 (instruksi, benar, coba lagi, selesai), masing-masing singkat.
 
 ## Berkas
 ```
-js/decision.js  manajemen decision: konfigurasi per grade, saran grade
-js/games.js     alur game: 3 jenis game
-js/app.js       setup, pengunci layar, kontrol keyboard/gamepad, alur sesi
-js/panel.js     Panel Pendamping, riwayat, ringkasan
-js/core.js, audio.js   utilitas, bunyi dan ucapan
-arsip/          modul lama (komunikasi, emosi, kognitif, dll.), tidak dimuat lagi (satu-satunya salinan)
+server.js            server Node.js dan API riwayat
+js/core.js           utilitas dan status sesi
+js/audio.js          bunyi dan ucapan
+js/decision.js       konfigurasi per grade, saran grade
+js/storage.js        riwayat di localStorage dan sinkronisasi ke server
+js/game-common.js    bagian yang dipakai semua game
+js/game-match.js     Cocokkan Bentuk dan Cocokkan Warna
+js/game-path.js      Ikuti Pola
+js/app.js            pengunci layar dan alur sesi
+js/controls.js       gembok, keyboard, gamepad
+js/panel.js          Panel Pendamping
+js/main.js           titik mulai
+arsip/               modul lama, tidak dimuat
 ```
+Script memakai variabel global bersama, jadi urutan `<script>` di `index.html` jangan diubah sembarangan.
 Riwayat sesi disimpan di server (`data/riwayat.json`) dan disalin ke `localStorage` perangkat.
 
 ## Batasan yang perlu ditulis di laporan
@@ -66,4 +74,3 @@ Riwayat sesi disimpan di server (`data/riwayat.json`) dan disalin ke `localStora
 - Palet merah-putih-hitam berdasar saran pendamping, bukan bukti efek warna; Cocokkan Warna bukan untuk mengajarkan warna dasar.
 - Belum ada uji ke anak, validasi ahli, atau tindak lanjut.
 "# anakhebat" 
-"# PeopleGo" 

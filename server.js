@@ -54,7 +54,15 @@ const clean = x => {
     r[game] = {};
     for (const f of FIELDS) if (Number.isFinite(x.r[game][f])) r[game][f] = x.r[game][f];
   }
-  return { t: x.t, n: text(x.n, 30), g: x.g, c: text(x.c, 10), r, k1: text(x.k1, 2000), k2: text(x.k2, 2000) };
+  return {
+    t: x.t,
+    n: text(x.n, 30),
+    g: x.g,
+    c: text(x.c, 10),
+    r,
+    k1: text(x.k1, 2000),
+    k2: text(x.k2, 2000),
+  };
 };
 
 function api(req, res, url) {
@@ -72,12 +80,19 @@ function api(req, res, url) {
     let body = '';
     req.on('data', c => {
       body += c;
-      if (body.length > 20000) { send(res, 413); req.destroy(); }
+      if (body.length > 20000) {
+        send(res, 413);
+        req.destroy();
+      }
     });
     req.on('end', () => {
       if (res.writableEnded) return;
       let x;
-      try { x = clean(JSON.parse(body)); } catch { x = null; }
+      try {
+        x = clean(JSON.parse(body));
+      } catch {
+        x = null;
+      }
       if (!x) return send(res, 400);
       try {
         const rest = data.filter(y => y.t !== x.t || y.n !== x.n);
@@ -95,7 +110,9 @@ function api(req, res, url) {
 
 function handle(req, res) {
   if (!allowed(req)) {
-    return send(res, 401, 'Masukkan PIN', 'text/plain', { 'WWW-Authenticate': 'Basic realm="Teman Belajar"' });
+    return send(res, 401, 'Masukkan PIN', 'text/plain', {
+      'WWW-Authenticate': 'Basic realm="Teman Belajar"',
+    });
   }
   const url = new URL(req.url, 'http://localhost');
   if (url.pathname.startsWith('/api/')) return api(req, res, url);
@@ -105,9 +122,19 @@ function handle(req, res) {
   const p = url.pathname === '/' ? 'index.html' : url.pathname.slice(1);
   if (!/^(index\.html|(css|js)(\/[\w-]+)+\.(css|js))$/.test(p)) return send(res, 404, 'Tidak ditemukan');
   fs.readFile(path.join(__dirname, p), (err, buf) =>
-    err ? send(res, 404, 'Tidak ditemukan') : send(res, 200, buf, TYPES[path.extname(p)]));
+    err ? send(res, 404, 'Tidak ditemukan') : send(res, 200, buf, TYPES[path.extname(p)]),
+  );
 }
 
-http.createServer((req, res) => {
-  try { handle(req, res); } catch (e) { console.error(e); if (!res.headersSent) send(res, 500); }
-}).listen(PORT, HOST, () => console.log(`Teman Belajar: http://${HOST === '0.0.0.0' ? 'IP-komputer-ini' : HOST}:${PORT}`));
+http
+  .createServer((req, res) => {
+    try {
+      handle(req, res);
+    } catch (e) {
+      console.error(e);
+      if (!res.headersSent) send(res, 500);
+    }
+  })
+  .listen(PORT, HOST, () =>
+    console.log(`Teman Belajar: http://${HOST === '0.0.0.0' ? 'IP-komputer-ini' : HOST}:${PORT}`),
+  );

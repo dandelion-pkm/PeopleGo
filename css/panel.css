@@ -1,20 +1,102 @@
-#pn{position:fixed;inset:0;background:rgba(20,30,36,.5);display:flex;align-items:center;justify-content:center;padding:var(--s2);z-index:9}
-#pn[hidden]{display:none}
-.bx{background:var(--bg);border-radius:22px;padding:var(--s2);display:flex;flex-direction:column;gap:var(--s2);width:100%;max-width:560px;max-height:92dvh;overflow:auto;font-size:1rem}
-#rw:empty{display:none}
-.bx button{min-height:52px;min-width:52px;font-size:1rem}
-.bx .row{gap:var(--s1)}
-#rs.cf{border-color:var(--ac);border-width:5px}
-table{width:100%;border-collapse:collapse;font-size:.9rem}
-td,th{padding:var(--s1);border-bottom:1px solid var(--ln);text-align:right}
-td:first-child,th:first-child{text-align:left}
-.bx label{display:flex;align-items:center;gap:var(--s1);min-height:48px}
-.bx label.nt{flex-direction:column;align-items:stretch}
-.bx input[type=checkbox]{width:26px;height:26px}
-.bx input[type=range]{flex:1}
-.bx textarea{width:100%;min-height:90px;font:inherit;padding:var(--s1) var(--s2);border:2px solid var(--ln);border-radius:12px;background:var(--kt);color:var(--tx)}
-.bx{touch-action:pan-y}
-#pk{display:flex;flex-direction:column;gap:var(--s1)}
-#pk[hidden]{display:none}
-.sc{overflow-x:auto}
-#cv svg{width:100%;height:auto;max-height:176px}
+#pn {
+  position: fixed;
+  inset: 0;
+  background: rgba(20, 30, 36, 0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--s2);
+  z-index: 9;
+}
+#pn[hidden] {
+  display: none;
+}
+.bx {
+  background: var(--bg);
+  border-radius: 22px;
+  padding: var(--s2);
+  display: flex;
+  flex-direction: column;
+  gap: var(--s2);
+  width: 100%;
+  max-width: 560px;
+  max-height: 92dvh;
+  overflow: auto;
+  font-size: 1rem;
+}
+#rw:empty {
+  display: none;
+}
+.bx button {
+  min-height: 52px;
+  min-width: 52px;
+  font-size: 1rem;
+}
+.bx .row {
+  gap: var(--s1);
+}
+#rs.cf {
+  border-color: var(--ac);
+  border-width: 5px;
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+}
+td,
+th {
+  padding: var(--s1);
+  border-bottom: 1px solid var(--ln);
+  text-align: right;
+}
+td:first-child,
+th:first-child {
+  text-align: left;
+}
+.bx label {
+  display: flex;
+  align-items: center;
+  gap: var(--s1);
+  min-height: 48px;
+}
+.bx label.nt {
+  flex-direction: column;
+  align-items: stretch;
+}
+.bx input[type='checkbox'] {
+  width: 26px;
+  height: 26px;
+}
+.bx input[type='range'] {
+  flex: 1;
+}
+.bx textarea {
+  width: 100%;
+  min-height: 90px;
+  font: inherit;
+  padding: var(--s1) var(--s2);
+  border: 2px solid var(--ln);
+  border-radius: 12px;
+  background: var(--kt);
+  color: var(--tx);
+}
+.bx {
+  touch-action: pan-y;
+}
+#pk {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s1);
+}
+#pk[hidden] {
+  display: none;
+}
+.sc {
+  overflow-x: auto;
+}
+#cv svg {
+  width: 100%;
+  height: auto;
+  max-height: 176px;
+}

@@ -1,12 +1,79 @@
-/* Suara sintetis lembut dan ucapan id-ID */
-const SND={i:[[523,0,.5]],b:[[523,0,.5],[659,.3,.5],[784,.6,.8]],c:[[392,0,.6]],e:[[523,0,.5],[659,.4,.5],[784,.8,.5],[1047,1.2,.7]]};
-function ac(){const A=window.AudioContext||window.webkitAudioContext;if(!ax&&A)ax=new A();if(ax)ax.resume();return ax}
-function snd(k){if(P.mute||!P.vol||!ac())return;SND[k].forEach(([f,m,d])=>{const o=ax.createOscillator(),g=ax.createGain(),t=ax.currentTime+m;o.frequency.value=f;g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(.14*P.vol,t+.08);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g);g.connect(ax.destination);o.start(t);o.stop(t+d+.05)})}
-/* Pilih suara Indonesia bila ada; daftar suara baru terisi setelah peramban siap */
-let vc=null;
-function pickVoice(){const v=window.speechSynthesis?speechSynthesis.getVoices():[];vc=v.find(x=>/^id([-_]|$)/i.test(x.lang))||null}
-if(window.speechSynthesis){pickVoice();speechSynthesis.onvoiceschanged=pickVoice}
-function say(t){if(P.mute||!P.ucap||!window.speechSynthesis)return;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='id-ID';if(vc)u.voice=vc;u.rate=.85;u.volume=P.vol;speechSynthesis.speak(u)}
-function setPad(){if(padG&&ax)padG.gain.setTargetAtTime(pdOn&&!P.mute?P.vol*.12:0,ax.currentTime,.4)}
-/* Diam saat tab disembunyikan atau layar dikunci */
-document.addEventListener('visibilitychange',()=>{if(document.hidden){if(window.speechSynthesis)speechSynthesis.cancel();if(ax)ax.suspend()}else if(ax)ax.resume()});
+/* Suara sintetis lembut dan ucapan bahasa Indonesia */
+/* Tiap nada: [frekuensi Hz, mulai (detik), lama (detik)] */
+const SOUNDS = {
+  instruction: [[523, 0, 0.5]],
+  correct: [
+    [523, 0, 0.5],
+    [659, 0.3, 0.5],
+    [784, 0.6, 0.8],
+  ],
+  retry: [[392, 0, 0.6]],
+  finish: [
+    [523, 0, 0.5],
+    [659, 0.4, 0.5],
+    [784, 0.8, 0.5],
+    [1047, 1.2, 0.7],
+  ],
+};
+let audioContext = null;
+let indonesianVoice = null;
+
+function startAudio() {
+  const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+  if (!audioContext && AudioContextClass) audioContext = new AudioContextClass();
+  if (audioContext) audioContext.resume();
+  return audioContext;
+}
+
+function playSound(name) {
+  if (sound.muted || !sound.volume || !startAudio()) return;
+  SOUNDS[name].forEach(([frequency, delay, duration]) => {
+    const oscillator = audioContext.createOscillator();
+    const gain = audioContext.createGain();
+    const start = audioContext.currentTime + delay;
+    oscillator.frequency.value = frequency;
+    gain.gain.setValueAtTime(0.0001, start);
+    gain.gain.linearRampToValueAtTime(0.14 * sound.volume, start + 0.08);
+    gain.gain.exponentialRampToValueAtTime(0.0001, start + duration);
+    oscillator.connect(gain);
+    gain.connect(audioContext.destination);
+    oscillator.start(start);
+    oscillator.stop(start + duration + 0.05);
+  });
+}
+
+/* Daftar suara baru terisi setelah peramban siap */
+function pickVoice() {
+  if (!window.speechSynthesis) return;
+  indonesianVoice = speechSynthesis.getVoices().find(v => /^id([-_]|$)/i.test(v.lang)) || null;
+}
+
+function stopSpeaking() {
+  if (window.speechSynthesis) speechSynthesis.cancel();
+}
+
+function say(text) {
+  if (sound.muted || !sound.speech || !window.speechSynthesis) return;
+  stopSpeaking();
+  const utterance = new SpeechSynthesisUtterance(text);
+  utterance.lang = 'id-ID';
+  if (indonesianVoice) utterance.voice = indonesianVoice;
+  utterance.rate = 0.85;
+  utterance.volume = sound.volume;
+  speechSynthesis.speak(utterance);
+}
+
+if (window.speechSynthesis) {
+  pickVoice();
+  speechSynthesis.onvoiceschanged = pickVoice;
+}
+
+/* Diam saat tab disembunyikan atau layar mati */
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) {
+    stopSpeaking();
+    if (audioContext) audioContext.suspend();
+  } else if (audioContext) {
+    audioContext.resume();
+  }
+});
