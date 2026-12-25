@@ -8,7 +8,8 @@ const QUEUE_KEY = 'tb_antre';
 const MIGRATED_KEY = 'tb_migrasi';
 const HISTORY_LIMIT = 200;
 const SYNC_INTERVAL_MS = 15000;
-const ONLINE = location.protocol.startsWith('http');
+/* Vercel tidak menyimpan riwayat di server, jadi pakai localStorage saja */
+const ONLINE = location.protocol.startsWith('http') && !location.hostname.endsWith('.vercel.app');
 let syncing = false;
 
 const readList = key => {

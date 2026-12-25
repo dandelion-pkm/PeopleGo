@@ -1,0 +1,5 @@
+data/
+arsip/
+.git/
+README.md
+.env.local

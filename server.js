@@ -7,6 +7,7 @@ const crypto = require('node:crypto');
 const PORT = Number(process.env.PORT) || 3000;
 const HOST = process.env.HOST || '127.0.0.1';
 const PIN = process.env.PIN || '';
+const ON_VERCEL = Boolean(process.env.VERCEL);
 const FILE = path.resolve(process.env.DATA_FILE || path.join(__dirname, 'data', 'riwayat.json'));
 const TYPES = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript' };
 
@@ -16,7 +17,7 @@ if (!PIN && !['127.0.0.1', 'localhost', '::1'].includes(HOST)) {
 }
 
 /* Berkas rusak sengaja membuat server berhenti, supaya riwayat lama tidak tertimpa */
-let data = fs.existsSync(FILE) ? JSON.parse(fs.readFileSync(FILE, 'utf8')) : [];
+let data = !ON_VERCEL && fs.existsSync(FILE) ? JSON.parse(fs.readFileSync(FILE, 'utf8')) : [];
 const save = next => {
   fs.mkdirSync(path.dirname(FILE), { recursive: true });
   fs.writeFileSync(FILE + '.tmp', JSON.stringify(next, null, 1));
@@ -116,7 +117,8 @@ function handle(req, res) {
     });
   }
   const url = new URL(req.url, 'http://localhost');
-  if (url.pathname.startsWith('/api/')) return api(req, res, url);
+  /* Di Vercel tidak ada penyimpanan berkas persisten: riwayat tetap di peramban masing-masing */
+  if (url.pathname.startsWith('/api/')) return ON_VERCEL ? send(res, 501) : api(req, res, url);
   if (req.method !== 'GET' && req.method !== 'HEAD') return send(res, 405);
 
   /* Hanya index.html, css/, dan js/ yang boleh diambil; .git, data, dan arsip tertutup */
