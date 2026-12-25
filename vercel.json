@@ -1,7 +1,10 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "framework": null,
-  "buildCommand": null,
+  "framework": "node",
   "installCommand": null,
-  "outputDirectory": "."
+  "functions": {
+    "server.js": {
+      "includeFiles": "{index.html,css/**,js/**}"
+    }
+  }
 }
