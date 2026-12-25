@@ -1,7 +1,8 @@
 /* Riwayat sesi: disimpan di localStorage dan disinkronkan ke server Node.
    Perubahan diantre agar tidak hilang saat server tidak terjangkau.
    Nama field riwayat sengaja pendek dan tidak boleh diganti (dipakai data lama):
-   t waktu, n nama, g grade, c kontrol, r hasil, k1 catatan sebelum, k2 catatan sesudah */
+   t waktu, n nama, g grade, c kontrol, r hasil, k1 catatan sebelum, k2 catatan sesudah,
+   stop true bila sesi dihentikan sebelum selesai (data lama tidak punya field ini) */
 const HISTORY_KEY = 'tb_riwayat';
 const QUEUE_KEY = 'tb_antre';
 const MIGRATED_KEY = 'tb_migrasi';
@@ -28,6 +29,10 @@ const writeList = (key, list) => {
 const readHistory = () => readList(HISTORY_KEY);
 const writeHistory = history => writeList(HISTORY_KEY, history.slice(-HISTORY_LIMIT));
 const isSameChild = (record, name) => record.n.toLowerCase() === name.toLowerCase();
+const historyOf = code => (code ? readHistory().filter(record => isSameChild(record, code)) : []);
+const SESSION_TARGET = 12; /* proposal: 6 minggu x 2 sesi */
+const sessionLabel = number =>
+  number > SESSION_TARGET ? `Sesi ${number} (target ${SESSION_TARGET})` : `Sesi ${number} dari ${SESSION_TARGET}`;
 
 function sendChange(change) {
   if (change.del !== undefined) {

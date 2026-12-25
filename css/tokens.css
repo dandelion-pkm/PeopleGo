@@ -1,21 +1,37 @@
-/* Palet dibatasi merah, putih, hitam (saran Mas Aji); hanya mode terang */
+/* Warna dan jarak. Antarmuka netral; warna pekat hanya untuk objek belajar. Hanya mode terang. */
 :root {
-  --s1: 8px;
-  --s2: 16px;
-  --s3: 24px;
-  --s4: 32px;
-  --s5: 40px;
-  --s6: 48px;
-  --bg: #fff;
-  --kt: #fff;
-  --tx: #111;
-  --ln: #111;
-  --ac: #d32f2f;
-  --on: #fff;
-  --so: #fff;
-  --ok: #fff;
+  --bg: #f4f6f8;
+  --surface: #ffffff;
+  --ink: #22262b;
+  --muted: #5b636d;
+  --line: #dfe3e8;
+  --line-2: #c5ccd3;
+  --soft: #e9edf1;
+  --bar: #aab2bc;
+  --guide: #8a919b;
+  --hint: #737b85;
+
+  /* Objek belajar */
+  --red: #d32f2f;
+  --white: #ffffff;
+  --black: #22262b;
+
+  /* Hanya untuk gambar stik */
+  --stick-body: #3b3f45;
+  --stick-blue: #1599d6;
+
+  --s1: 4px;
+  --s2: 8px;
+  --s3: 12px;
+  --s4: 16px;
+  --s5: 20px;
+  --s6: 32px;
+
+  --r-card: 12px;
+  --r-cta: 14px;
+  --r-arena: 28px;
+  --touch: 48px;
+
+  --font: 'Atkinson Hyperlegible', Arial, sans-serif;
   color-scheme: light;
-  box-sizing: border-box;
-  padding-top: env(safe-area-inset-top, 0px);
-  padding-bottom: env(safe-area-inset-bottom, 0px);
 }

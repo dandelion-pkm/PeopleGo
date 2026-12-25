@@ -1,14 +1,13 @@
-/* MANAJEMEN DECISION: hanya di sini grade membedakan game (notulensi observasi 22 Okt 2026).
-   decor     = tampilan: 0 hanya bola, 1 + orang, 2 + lapangan, 3 + gawang
-   targets   = jumlah tujuan pilihan; steps = langkah berurutan per soal; rounds = jumlah soal
-   cueAfter  = gagal berapa kali sebelum tangan penunjuk muncul (0 = selalu tampil)
-   voice     = instruksi diucapkan tiap soal
-   intro     = 'tiap' penjelasan per game, 'awal' sekali saja
-   tolerance = toleransi menelusuri jalur; paths = jalur yang dipakai game Ikuti Pola */
+/* MANAJEMEN DECISION: hanya di sini grade membedakan game.
+   label      = arti tingkat bantuan (skala pada proposal bagian 3.1)
+   targets    = jumlah tujuan pilihan; steps = langkah berurutan per soal; rounds = jumlah soal
+   cueAfter   = salah berapa kali sebelum petunjuk muncul (0 = selalu dipandu)
+   voice      = instruksi diucapkan tiap soal
+   intro      = 'tiap' penjelasan per game, 'awal' sekali saja
+   tolerance  = toleransi menelusuri jalur; paths = jalur yang dipakai game Ikuti Pola */
 const GRADES = {
   4: {
-    label: 'Dibantu penuh',
-    decor: 0,
+    label: 'Dipandu fisik penuh',
     targets: 1,
     steps: 1,
     rounds: 3,
@@ -19,8 +18,7 @@ const GRADES = {
     paths: [0],
   },
   3: {
-    label: 'Sedikit mengerti perintah',
-    decor: 1,
+    label: 'Bantuan fisik sebagian',
     targets: 2,
     steps: 2,
     rounds: 3,
@@ -31,8 +29,7 @@ const GRADES = {
     paths: [0, 1],
   },
   2: {
-    label: 'Menjalankan perintah sendiri',
-    decor: 2,
+    label: 'Isyarat verbal atau tunjuk berulang',
     targets: 3,
     steps: 1,
     rounds: 4,
@@ -43,12 +40,11 @@ const GRADES = {
     paths: [1, 2],
   },
   1: {
-    label: 'Mandiri',
-    decor: 3,
+    label: 'Mandiri setelah satu instruksi',
     targets: 3,
     steps: 1,
     rounds: 5,
-    cueAfter: 3,
+    cueAfter: 2,
     voice: false,
     intro: 'awal',
     tolerance: 45,

@@ -1,4 +1,4 @@
-/* Game 3: ikuti jalur dengan bola. Seret mengikuti garis; kontrol lain menahan tombol. */
+/* Game 3: ikuti jalur dengan bola. Seret dan stik mengikuti garis; kontrol lain menahan tombol. */
 const PATHS = [
   'M60 150L540 150',
   'M70 220C170 40 270 40 320 150S470 270 530 90',
@@ -9,19 +9,12 @@ const PATH_POINTS = 120;
 const LOOK_AHEAD = 14; /* titik ke depan yang diperiksa, agar jalur tidak bisa dipotong */
 const HOLD_STEP_MS = 70;
 const HELP_STEP_MS = 50;
-
-function createSvg(parent, tag, attributes, text) {
-  const node = document.createElementNS('http://www.w3.org/2000/svg', tag);
-  for (const [name, value] of Object.entries(attributes)) node.setAttribute(name, value);
-  if (text) node.textContent = text;
-  parent.append(node);
-  return node;
-}
+const PATH_STICK_SPEED = 0.16; /* satuan viewBox per milidetik pada analog penuh */
 
 function pathInstruction() {
-  if (session.control === 'seret') return 'Geser bola mengikuti garis sampai ujung.';
-  if (session.control === 'gamepad') return 'Arahkan ke bola, tahan tombol, lalu ikuti garis.';
-  return 'Tahan tombol agar bola berjalan sampai ujung.';
+  if (session.control === 'seret') return 'Geser bola mengikuti garis sampai ujung';
+  if (session.control === 'gamepad') return 'Gerakkan bola mengikuti garis sampai ujung';
+  return 'Tahan tombol agar bola berjalan sampai ujung';
 }
 
 function polaGame() {
@@ -29,18 +22,28 @@ function polaGame() {
   const result = (session.results.pola = newResult());
 
   let round = 0;
-  let interval = 0;
+  let timer = null;
   /* Status jalur yang sedang berjalan */
-  let svg, line, ball, hand, points, progress, failed, finished, dragging, startedAt;
+  let svg, line, ball, ring, hand, cueLayer, points, progress, pointer;
+  let failed, cued, finished, dragging, startedAt;
 
   const stopMoving = () => {
-    clearInterval(interval);
-    interval = 0;
+    cancel(timer);
+    timer = null;
+  };
+  /* Ulangi `tick` tiap `ms` memakai pewaktu yang ikut beku saat jeda */
+  const repeat = (tick, ms) => {
+    timer = later(() => {
+      timer = null;
+      if (tick() !== false) repeat(tick, ms);
+    }, ms);
   };
 
   const draw = () => {
     const length = line.getTotalLength();
     line.style.strokeDasharray = `${(length * progress) / PATH_POINTS} ${length + 10}`;
+    /* dasharray berujung bulat akan menyisakan titik saat panjang 0 */
+    line.style.visibility = progress ? '' : 'hidden';
     ball.setAttribute('cx', points[progress].x);
     ball.setAttribute('cy', points[progress].y);
   };
@@ -50,9 +53,16 @@ function polaGame() {
     else nextGame();
   };
 
+  function showCue() {
+    cued = true;
+    cueLayer.style.display = '';
+    hand.style.display = '';
+  }
+
   function finishQuestion() {
     finished = true;
     stopMoving();
+    if (ring) ring.style.display = 'none';
     result.t++;
     result.w += elapsedSince(startedAt);
   }
@@ -61,7 +71,7 @@ function polaGame() {
     if (!failed) result.b++;
     finishQuestion();
     praise();
-    later(nextPath, 1600);
+    later(nextPath, PRAISE_MS);
   }
 
   function help() {
@@ -70,77 +80,76 @@ function polaGame() {
     progress = 0;
     draw();
     const message = 'Ayo kita coba bersama.';
-    showFeedback(message);
+    showMessage(message);
     say(message);
-    interval = setInterval(() => {
+    repeat(() => {
       progress = Math.min(PATH_POINTS, progress + 2);
       draw();
-      if (progress >= PATH_POINTS) {
-        stopMoving();
-        later(nextPath, 1800);
-      }
+      if (progress < PATH_POINTS) return true;
+      later(nextPath, PRAISE_MS);
+      return false;
     }, HELP_STEP_MS);
   }
 
+  /* Tidak ada tanda atau suara gagal */
   function fail() {
     failed++;
     result.u++;
     result.km++;
-    encourage();
     if (failed >= MAX_FAILS) help();
-    else if (failed >= grade.cueAfter) hand.style.display = '';
+    else if (failed >= grade.cueAfter && !cued) {
+      showCue();
+      if (grade.voice) say(pathInstruction());
+    }
   }
 
   function hold(pressed) {
-    if (finished) return;
     if (!pressed) {
       stopMoving();
-    } else if (!interval) {
-      interval = setInterval(() => {
+    } else if (!finished && !timer && !frozen()) {
+      repeat(() => {
         progress = Math.min(PATH_POINTS, progress + 1);
         draw();
-        if (progress >= PATH_POINTS) win();
+        if (progress < PATH_POINTS) return true;
+        win();
+        return false;
       }, HOLD_STEP_MS);
     }
   }
 
-  const toSvg = event => {
-    const point = svg.createSVGPoint();
-    point.x = event.clientX;
-    point.y = event.clientY;
-    return point.matrixTransform(svg.getScreenCTM().inverse());
-  };
+  /* Majukan bola ke titik terdekat di depan posisi penunjuk */
+  function follow(at) {
+    let closest = progress;
+    let gap = Infinity;
+    for (let i = progress; i <= Math.min(progress + LOOK_AHEAD, PATH_POINTS); i++) {
+      const d = distance(at, points[i]);
+      if (d < gap) {
+        gap = d;
+        closest = i;
+      }
+    }
+    result.ds += Math.min(1, gap / grade.tolerance);
+    result.dc++;
+    if (gap < grade.tolerance && closest > progress) {
+      progress = closest;
+      draw();
+    }
+    if (progress >= PATH_POINTS - 3) {
+      progress = PATH_POINTS;
+      draw();
+      dragging = false;
+      win();
+    }
+  }
 
   const dragHandlers = {
     down: event => {
-      if (finished || distance(toSvg(event), points[0]) >= grade.tolerance + 35) return false;
+      if (finished || distance(svgPoint(svg, event), points[progress]) >= grade.tolerance + 35) return false;
       dragging = true;
       return true;
     },
     move: event => {
-      if (!dragging) return;
-      const pointer = toSvg(event);
-      let closest = progress;
-      let gap = Infinity;
-      for (let i = progress; i <= Math.min(progress + LOOK_AHEAD, PATH_POINTS); i++) {
-        const d = distance(pointer, points[i]);
-        if (d < gap) {
-          gap = d;
-          closest = i;
-        }
-      }
-      result.ds += Math.min(1, gap / grade.tolerance);
-      result.dc++;
-      if (gap < grade.tolerance && closest > progress) {
-        progress = closest;
-        draw();
-      }
-      if (progress >= PATH_POINTS - 3) {
-        progress = PATH_POINTS;
-        draw();
-        dragging = false;
-        win();
-      }
+      if (dragging && !finished) follow(svgPoint(svg, event));
     },
     up: () => {
       if (!dragging) return;
@@ -152,10 +161,31 @@ function polaGame() {
     },
   };
 
+  const showRing = () => {
+    ring.setAttribute('cx', pointer.x);
+    ring.setAttribute('cy', pointer.y);
+  };
+
+  /* Stik: lingkaran penunjuk digerakkan analog. Jauh keluar jalur dihitung meleset,
+     lalu penunjuk kembali ke bola tanpa mengulang dari awal. */
+  function stick(x, y, elapsed) {
+    if (finished || (!x && !y)) return;
+    pointer = {
+      x: clamp(pointer.x + x * elapsed * PATH_STICK_SPEED, 0, 600),
+      y: clamp(pointer.y + y * elapsed * PATH_STICK_SPEED, 0, 300),
+    };
+    follow(pointer);
+    if (!finished && distance(pointer, points[progress]) > grade.tolerance * 1.8) {
+      pointer = { ...points[progress] };
+      fail();
+    }
+    showRing();
+  }
+
   function drawScene() {
-    const arena = $('ar');
-    arena.innerHTML = decoration(grade.decor);
-    svg = createSvg(arena, 'svg', { viewBox: '0 0 600 300' });
+    const stage = $('stage');
+    stage.innerHTML = '';
+    svg = createSvg(stage, 'svg', { viewBox: '-40 -10 680 320' });
     const stroke = {
       fill: 'none',
       'stroke-width': 34,
@@ -163,8 +193,8 @@ function polaGame() {
       'stroke-linejoin': 'round',
       d: PATHS[grade.paths[round]],
     };
-    const guide = createSvg(svg, 'path', { ...stroke, stroke: '#111', 'stroke-opacity': 0.12 });
-    line = createSvg(svg, 'path', { ...stroke, stroke: '#D32F2F' });
+    const guide = createSvg(svg, 'path', { ...stroke, stroke: 'var(--soft)' });
+    line = createSvg(svg, 'path', { ...stroke, stroke: 'var(--bar)' });
 
     const length = guide.getTotalLength();
     points = Array.from({ length: PATH_POINTS + 1 }, (_, i) => {
@@ -173,25 +203,25 @@ function polaGame() {
     });
 
     const end = points[PATH_POINTS];
-    createSvg(svg, 'circle', {
-      cx: end.x,
-      cy: end.y,
-      r: 30,
-      fill: '#fff',
-      stroke: '#111',
-      'stroke-width': 5,
-      'stroke-dasharray': '9 7',
-    });
-    ball = createSvg(svg, 'circle', { r: 24, fill: '#D32F2F', stroke: '#111', 'stroke-width': 5 });
-    const handPosition = {
-      x: points[0].x - 72,
-      y: points[0].y,
-      'font-size': 50,
-      'dominant-baseline': 'central',
-    };
-    hand = createSvg(svg, 'text', handPosition, HAND);
-    hand.style.filter = 'grayscale(1) contrast(1.6)';
-    hand.style.display = grade.cueAfter === 0 ? '' : 'none';
+    createSvg(svg, 'circle', { cx: end.x, cy: end.y, r: 30, fill: 'var(--surface)', stroke: 'var(--ink)', 'stroke-width': 4 });
+    cueLayer = createSvg(svg, 'g', { class: 'cue' });
+    guideDots(cueLayer, PATHS[grade.paths[round]]).setAttribute('stroke-width', 5);
+    guideBox(cueLayer, end.x - 40, end.y - 40, 80, 80).setAttribute('stroke-width', 4);
+    ball = createSvg(svg, 'circle', { class: 'ball', r: 30, fill: 'var(--red)', stroke: 'var(--ink)', 'stroke-width': 5 });
+    ring = null;
+    if (session.control === 'gamepad') {
+      ring = createSvg(svg, 'circle', { r: 40, fill: 'none', stroke: 'var(--ink)', 'stroke-width': 5 });
+      pointer = { ...points[progress] };
+      showRing();
+    }
+    hand = createSvg(svg, 'g');
+    drawHand(hand, points[0].x + 8, points[0].y + 14).firstChild.firstChild.setAttribute(
+      'transform',
+      'rotate(-20) scale(2.6) translate(-11 -3)',
+    );
+    cueLayer.style.display = hand.style.display = cued ? '' : 'none';
+    draw();
+    if (session.control === 'seret') bindDrag(svg, dragHandlers);
   }
 
   function createHoldButton() {
@@ -212,19 +242,18 @@ function polaGame() {
     finished = false;
     dragging = false;
     progress = 0;
+    cued = grade.cueAfter === 0;
     stopMoving();
-    startedAt = Date.now();
+    startedAt = clock();
 
-    drawScene();
-    draw();
-    startQuestion(pathInstruction(), grade.voice);
-    showProgress(round, grade.paths.length);
-    controls = { hold };
+    $('fr').textContent = `Jalur ${round + 1} dari ${grade.paths.length}`;
     createHoldButton();
-    if (isDragControl()) bindDrag(svg, dragHandlers);
+    drawScene();
+    startQuestion(pathInstruction(), grade.voice);
+    controls = { hold, ...(session.control === 'gamepad' && { stick, button: () => {} }) };
   }
 
+  buildArena(GAMES[2].name, '');
   stopGame = stopMoving;
-  buildArena();
   showPath();
 }

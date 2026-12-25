@@ -62,6 +62,7 @@ const clean = x => {
     r,
     k1: text(x.k1, 2000),
     k2: text(x.k2, 2000),
+    ...(x.stop === true && { stop: true }),
   };
 };
 

@@ -1,150 +1,321 @@
+/* Dasar halaman, bilah atas, dan layar Pengaturan Sesi */
 * {
   box-sizing: border-box;
 }
-html {
-  height: 100%;
-  scroll-padding-top: env(safe-area-inset-top, 0px);
-}
+html,
 body {
   margin: 0;
   min-height: 100%;
+}
+body {
   background: var(--bg);
-  color: var(--tx);
-  font:
-    18px/1.35 'Trebuchet MS',
-    Verdana,
-    sans-serif;
+  color: var(--ink);
+  font: 16px/1.35 var(--font);
 }
-button {
-  font: inherit;
-  color: inherit;
-  cursor: pointer;
-  min-width: 80px;
-  min-height: 80px;
-  border: 3px solid var(--ln);
-  background: var(--kt);
-  border-radius: 22px;
-  padding: var(--s1) var(--s2);
-  touch-action: manipulation;
-  transition:
-    background 0.6s,
-    opacity 0.6s,
-    border-color 0.6s;
+h1,
+h2,
+h3,
+p {
+  margin: 0;
 }
-button:focus-visible,
-textarea:focus-visible,
-input:focus-visible {
-  outline: 4px solid var(--ac);
-  outline-offset: var(--s1);
+h1 {
+  font-size: 23px;
 }
-button:disabled {
-  cursor: default;
+[hidden] {
+  display: none !important;
 }
-#app {
-  max-width: 720px;
-  margin: 0 auto;
-  padding: var(--s1) var(--s2) var(--s3);
-  display: flex;
-  flex-direction: column;
-  gap: var(--s2);
-  min-height: 100dvh;
+small {
+  display: block;
+  font-size: 16px;
+  color: var(--muted);
 }
-#top {
-  display: flex;
-  align-items: center;
-  gap: var(--s1);
-  min-height: 84px;
-}
-#ttl {
+.grow {
   flex: 1;
   min-width: 0;
-  text-align: center;
-  font-size: 1.15rem;
-  overflow-wrap: anywhere;
 }
-#top button {
-  font-size: 1rem;
+.sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.ico {
+  width: 24px;
+  height: 24px;
+  flex: none;
+}
+
+button,
+input,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+button {
+  cursor: pointer;
+  min-height: var(--touch);
+  min-width: var(--touch);
+  touch-action: manipulation;
+}
+button:focus-visible,
+input:focus-visible,
+textarea:focus-visible,
+summary:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 3px;
+}
+
+#app {
+  min-height: 100vh;
+  min-height: 100dvh;
   display: flex;
   flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: var(--s1);
-  line-height: 1.1;
 }
 #main {
+  flex: 1;
+  min-height: 0;
   display: flex;
   flex-direction: column;
-  gap: var(--s2);
 }
 #main:focus {
   outline: none;
 }
-.row:empty {
-  display: none;
-}
-p,
-h1,
-h2,
-h3 {
-  margin: 0;
-}
-@media (max-width: 479px) {
-  #top button {
-    font-size: 1.6rem;
-  }
-  #top .tx {
-    display: none;
-  }
-  #back,
-  #mute {
-    min-width: 72px;
-    min-height: 72px;
-    padding: var(--s1);
-  }
-  #pend {
-    padding: var(--s1);
-  }
-}
-h1 {
-  text-align: center;
-  font-size: clamp(1.9rem, 7vw, 2.6rem);
-  margin: 0;
-}
-.sub {
-  text-align: center;
-  margin: 0;
-  opacity: 0.85;
-}
-.hub {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-  gap: var(--s2);
-}
-.card {
-  min-height: 130px;
+
+/* ---------- Bilah atas pengaturan dan panel ---------- */
+.top {
   display: flex;
-  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  min-height: 68px;
+  padding: var(--s2) 14px;
+  padding-top: max(var(--s2), env(safe-area-inset-top));
+  background: var(--surface);
+  border-bottom: 1px solid var(--line);
+}
+.top b {
+  display: block;
+}
+.logo {
+  width: 36px;
+  height: 36px;
+  flex: none;
+  border-radius: 10px;
+  background: var(--ink);
+  color: var(--surface);
+  display: flex;
   align-items: center;
   justify-content: center;
-  gap: var(--s1);
-  font-weight: 700;
-  background: color-mix(in srgb, var(--h) 24%, var(--kt));
-  border-color: var(--h);
 }
-.card span {
-  font-size: 2.8rem;
-  line-height: 1;
+.logo .ico {
+  width: 20px;
+  height: 20px;
 }
-.acts {
-  display: flex;
-  flex-direction: column;
-  gap: var(--s2);
-}
-.acts .card {
-  flex-direction: row;
-  min-height: 110px;
-  font-size: 1.35rem;
-  justify-content: flex-start;
+.chip {
+  border: 1px solid var(--line-2);
+  border-radius: 24px;
+  background: var(--surface);
   padding: 0 var(--s3);
+}
+
+/* Kolom tunggal selebar ponsel, di tengah pada layar lebar */
+.column {
+  width: 100%;
+  max-width: 520px;
+  margin: 0 auto;
+  padding: 10px var(--s5) var(--s3);
+}
+/* Layar lebar tetapi pendek (mis. TV 1280x720): urutan sama, dibagi dua kolom */
+@media (min-width: 800px) and (max-height: 860px) {
+  .column.setup {
+    max-width: 900px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    column-gap: var(--s6);
+    align-content: start;
+  }
+  .setup h1 {
+    grid-column: 1 / -1;
+  }
+}
+.lbl {
+  display: block;
+  font-weight: 700;
+  margin: 10px 0 6px;
+}
+
+/* ---------- Pengaturan Sesi ---------- */
+.field,
+.grade,
+.ctl,
+.card,
+.area,
+.note,
+.stats > div {
+  background: var(--surface);
+  border: 1.5px solid var(--line);
+  border-radius: var(--r-card);
+}
+.field {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  padding: 0 var(--s4);
+  min-height: var(--touch);
+}
+.field:focus-within {
+  border-color: var(--ink);
+}
+.field input {
+  flex: 1;
+  width: 0;
+  min-height: var(--touch);
+  border: 0;
+  outline: 0;
+  background: none;
+  font-size: 18px;
+  font-weight: 700;
+}
+.field input::placeholder {
+  font-weight: 400;
+  color: var(--muted);
+}
+.field small {
+  white-space: nowrap;
+}
+.err {
+  font-weight: 700;
+}
+.err:empty {
+  display: none;
+}
+
+.grade,
+.ctl {
+  position: relative;
+  width: 100%;
+  text-align: left;
+  display: flex;
+  align-items: center;
+}
+.grade {
+  gap: var(--s3);
+  min-height: 52px;
+  padding: 2px 14px;
+  margin-bottom: 6px;
+  line-height: 1.2;
+}
+.grade i {
+  font-style: normal;
+  font-weight: 700;
+  width: 30px;
+  height: 30px;
+  flex: none;
+  border-radius: 8px;
+  background: var(--soft);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.grade b {
+  display: block;
+}
+[aria-pressed='true'].grade,
+[aria-pressed='true'].ctl {
+  border: 2.5px solid var(--ink);
+}
+[aria-pressed='true'] i {
+  background: var(--ink);
+  color: var(--surface);
+}
+.tick {
+  visibility: hidden;
+  width: 22px;
+  height: 22px;
+  flex: none;
+}
+[aria-pressed='true'] .tick {
+  visibility: visible;
+}
+.grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
   gap: var(--s2);
+}
+.ctl {
+  gap: 10px;
+  min-height: 54px;
+  padding: 4px 10px;
+  line-height: 1.2;
+}
+.ctl > .ico {
+  width: 26px;
+  height: 26px;
+}
+/* Centang kecil di sudut agar label tidak terpotong */
+.ctl .tick {
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  width: 16px;
+  height: 16px;
+}
+.note {
+  display: flex;
+  gap: var(--s3);
+  align-items: center;
+  padding: var(--s2) var(--s3);
+  margin-top: var(--s2);
+}
+.note svg {
+  flex: none;
+}
+.note small {
+  line-height: 1.3;
+}
+.link {
+  border: 0;
+  background: none;
+  padding: 0;
+  text-decoration: underline;
+  font-weight: 700;
+  color: var(--ink);
+  display: block;
+  text-align: left;
+}
+.cta {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 52px;
+  padding: var(--s2) var(--s4);
+  border: 2px solid var(--ink);
+  border-radius: var(--r-cta);
+  background: var(--ink);
+  color: var(--surface);
+  font-weight: 700;
+  margin-top: var(--s3);
+}
+.cta.alt {
+  background: var(--surface);
+  color: var(--ink);
+}
+
+/* ---------- Penguncian ---------- */
+body.lk {
+  overscroll-behavior: none;
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+body.lk #pn,
+body.lk #pn * {
+  touch-action: pan-y;
+}
+body.lk #pn textarea {
+  -webkit-user-select: text;
+  user-select: text;
 }

@@ -1,79 +1,151 @@
-/* Panel Pendamping: hasil sesi, saran grade, catatan, riwayat, dan pengaturan suara */
+/* Panel Pendamping: menu sesi, hasil, saran grade, catatan, riwayat, dan pengaturan suara */
 const CONFIRM_RESET_MS = 4000;
-const CHART_SESSIONS = 10;
+const CHART_SESSIONS = SESSION_TARGET;
+const BAR_HEIGHT = 72;
 let lastFocused = null;
 let resetTimer;
+let notesOwner = ''; /* sesi pemilik teks di kotak catatan */
 
 /* ---------- Format angka ---------- */
 const withDefaults = result => ({ ...newResult(), ...result });
 const sumResults = results => {
   const total = newResult();
-  for (const result of Object.values(results)) {
+  for (const result of Object.values(results || {})) {
     const full = withDefaults(result);
     for (const field in total) total[field] += full[field];
   }
   return total;
 };
 const accuracy = r => (r.dc ? Math.round(100 * (1 - r.ds / r.dc)) + '%' : '-');
+const seconds = ms => Math.round(ms / 1000);
 const averageTime = r => (r.t ? (r.w / r.t / 1000).toFixed(1) + ' dtk' : '-');
-const firstTryPercent = r => (r.t ? Math.round((100 * r.b) / r.t) : 0);
+const minutes = ms => `${Math.floor(seconds(ms) / 60)}:${String(seconds(ms) % 60).padStart(2, '0')}`;
+const fraction = r => (r.t ? r.b / r.t : 0);
 const formatDate = (iso, options) => new Date(iso).toLocaleDateString('id-ID', options);
+const modeLabel = id => CONTROL_MODES.find(m => m.id === id)?.label || id || '-';
 
-const childHistory = () => readHistory().filter(record => isSameChild(record, session.name));
-const currentResults = () => GAMES.map(game => ({ game, r: withDefaults(session.results[game.id]) }));
+/* Sesi yang ditampilkan: yang sedang berjalan, atau sesi tersimpan terakhir anak ini */
+function shownSession() {
+  const history = historyOf(session.name);
+  if (session.running) {
+    return {
+      history,
+      number: history.length + 1,
+      record: { n: session.name, g: session.grade, c: session.control, r: session.results, ...session.notes },
+    };
+  }
+  return { history, number: history.length, record: history[history.length - 1] || null };
+}
+
+const gameRows = record => GAMES.map(game => ({ game, r: withDefaults(record?.r?.[game.id]), played: Boolean(record?.r?.[game.id]) }));
 
 /* ---------- Tampilan ---------- */
-function renderResultTable() {
-  $('tb').innerHTML = currentResults()
-    .map(({ game, r }) => {
-      const cells = [game.name, `${r.b}/${r.t}`, r.u, r.h, averageTime(r), accuracy(r), `${r.ks} / ${r.km}`];
-      return `<tr>${cells.map(cell => `<td>${cell}</td>`).join('')}</tr>`;
-    })
-    .join('');
-}
-
-function chartSvg(totals) {
-  const bars = totals
-    .map((total, i) => {
-      const percent = firstTryPercent(total);
-      const height = Math.round(percent * 0.96);
-      return `<rect x="${i * 32}" y="${112 - height}" width="24" height="${height}" fill="#D32F2F" stroke="#111" stroke-width="2"/>
-        <text x="${i * 32 + 12}" y="128" font-size="12" text-anchor="middle" fill="#111">${percent}</text>`;
-    })
-    .join('');
-  const width = totals.length * 32;
-  return `<svg viewBox="0 0 ${width} 136" role="img" aria-label="Grafik persen benar pertama per sesi">
-    <line x1="0" y1="112" x2="${width}" y2="112" stroke="#111" stroke-width="2"/>${bars}</svg>`;
-}
-
-function renderProgress() {
-  const sessions = childHistory().slice(-CHART_SESSIONS);
-  $('pk').hidden = !sessions.length;
+function renderChart(history) {
+  const sessions = history.slice(-CHART_SESSIONS);
+  $('chart').hidden = !sessions.length;
   if (!sessions.length) return;
 
+  const first = history.length - sessions.length + 1;
   const totals = sessions.map(record => sumResults(record.r));
-  const count = sessions.length;
-  $('pb').innerHTML = sessions
+  const sameSize = totals.every(t => t.t && t.t === totals[0].t);
+  const many = sessions.length > 8; /* batang sempit di ponsel: label diringkas */
+  $('ct').textContent = sameSize ? `Benar pertama dari ${totals[0].t} soal` : 'Benar pertama per sesi';
+  $('cv').innerHTML = sessions
     .map((record, i) => {
       const total = totals[i];
-      const date = formatDate(record.t, { day: 'numeric', month: 'short' });
-      return `<tr><td>${date}</td><td>${record.g}</td><td>${firstTryPercent(total)}%</td><td>${total.h}</td><td>${averageTime(total)}</td><td>${accuracy(total)}</td></tr>`;
+      const value = sameSize ? total.b : `${Math.round(100 * fraction(total))}${many ? '' : '%'}`;
+      const last = i === sessions.length - 1 ? ' class="last"' : '';
+      return `<div${last}><span>${value}</span><i style="height:${Math.round(BAR_HEIGHT * fraction(total))}px"></i><span>${many ? '' : 'S'}${first + i}${record.stop ? '*' : ''}</span></div>`;
     })
     .join('');
-  $('tr').textContent =
-    count > 1
-      ? `Benar pertama: ${firstTryPercent(totals[0])}% pada sesi pertama, ${firstTryPercent(totals[count - 1])}% pada sesi terakhir (${count} sesi).`
-      : 'Baru 1 sesi tersimpan. Grafik muncul setelah 2 sesi.';
-  $('cv').innerHTML = count > 1 ? chartSvg(totals) : '';
+  $('cv').setAttribute(
+    'aria-label',
+    'Grafik benar pertama per sesi: ' + totals.map((t, i) => `sesi ${first + i} ${t.b} dari ${t.t}`).join(', '),
+  );
+  const notes = [
+    many && !sameSize && 'Angka = persen',
+    many && 'bawah batang = nomor sesi',
+    sessions.some(record => record.stop) && '* sesi tidak selesai',
+  ];
+  $('cn').textContent = notes.filter(Boolean).join('; ');
+}
+
+function renderHistory(history) {
+  $('pk').hidden = !history.length;
+  $('pb').innerHTML = history
+    .map((record, i) => {
+      const total = sumResults(record.r);
+      const date = formatDate(record.t, { day: 'numeric', month: 'short' });
+      const cells = [
+        `${i + 1}${record.stop ? '*' : ''}`,
+        date,
+        record.g,
+        `${total.b}/${total.t}`,
+        total.h,
+        total.t ? minutes(total.w) : '-',
+        accuracy(total),
+      ];
+      return `<tr>${cells.map(cell => `<td>${escapeHtml(cell)}</td>`).join('')}</tr>`;
+    })
+    .join('');
+  $('ps').textContent = history.some(record => record.stop) ? '* sesi tidak selesai' : '';
+}
+
+function loadNotes(record) {
+  const owner = `${session.name}|${session.running ? 'berjalan' : record?.t || 'kosong'}`;
+  if (owner === notesOwner) return;
+  notesOwner = owner;
+  const source = record || session.notes;
+  $('n1').value = source.k1 || '';
+  $('n2').value = source.k2 || '';
 }
 
 function renderPanel() {
-  $('who').textContent = session.name ? `${session.name} · Grade ${session.grade}` : 'Belum ada sesi';
-  renderResultTable();
-  $('sg').textContent = suggestGrade(session.results, session.grade);
-  const count = childHistory().length;
-  $('rw').textContent = count ? `Riwayat ${session.name}: ${count} sesi tersimpan.` : '';
-  renderProgress();
+  const { history, number, record } = shownSession();
+  $('menu').hidden = !session.running;
+  $('jd').textContent = session.paused ? 'Lanjutkan' : 'Jeda';
+  $('pt').textContent = session.name ? `Perkembangan ${session.name}` : 'Perkembangan';
+
+  const emptyText = !session.name
+    ? 'Belum ada anak yang dipilih. Isi kode anak di layar pengaturan untuk melihat perkembangannya.'
+    : !record
+      ? `Belum ada sesi untuk ${session.name}. Hasil muncul setelah sesi pertama.`
+      : '';
+  $('empty').textContent = emptyText;
+  $('empty').hidden = !emptyText;
+  $('data').hidden = !record;
+  loadNotes(record);
+  renderHistory(history);
+  $('rs').disabled = !history.length;
+  if (!record) {
+    $('dt').innerHTML = '';
+    $('sg').textContent = '';
+    return;
+  }
+
+  const total = sumResults(record.r);
+  $('st1').textContent = total.t ? `${total.b}/${total.t}` : '-';
+  $('st2').textContent = `Grade ${record.g}`;
+  $('st3').textContent = total.t ? minutes(total.w) : '-';
+  renderChart(history);
+
+  const status = session.running ? ' (berjalan)' : record.stop ? ' (tidak selesai)' : '';
+  $('sn').textContent = `Sesi ${number}${status}`;
+  const rows = gameRows(record);
+  $('tb').innerHTML = rows
+    .map(({ game, r, played }) => {
+      const cells = played ? [`${r.b}/${r.t}`, r.h, r.t ? `${seconds(r.w)} dtk` : '-'] : ['-', '-', '-'];
+      return `<tr><th scope="row">${game.short}</th>${cells.map(cell => `<td>${cell}</td>`).join('')}</tr>`;
+    })
+    .join('');
+  $('err').textContent = `Salah pilih ${total.ks} (pemahaman), meleset ${total.km} (kendali gerak)`;
+  $('dt').innerHTML = rows
+    .map(({ game, r }) => {
+      const cells = [game.short, r.u, averageTime(r), accuracy(r), r.ks, r.km];
+      return `<tr>${cells.map(cell => `<td>${cell}</td>`).join('')}</tr>`;
+    })
+    .join('');
+  $('sg').textContent = `${sessionLabel(number)}. ${suggestGrade(record.r || {}, record.g)}`;
 }
 
 /* ---------- Buka dan tutup ---------- */
@@ -83,19 +155,42 @@ function resetDeleteButton() {
   $('rs').classList.remove('cf');
 }
 
+/* Selama menu terbuka atau dijeda, permainan beku */
+function updateFreeze() {
+  const freeze = session.running && (session.paused || !$('pn').hidden);
+  document.body.classList.toggle('jeda', freeze);
+  if (freeze) {
+    controls.hold?.(false);
+    stopSpeaking();
+  }
+  setFrozen(freeze);
+}
+
 function openPanel() {
+  if (!$('pn').hidden) return;
   lastFocused = document.activeElement;
+  $('pn').hidden = false;
+  updateFreeze();
   renderPanel();
   $('inf').textContent = '';
+  $('more').open = false;
   resetDeleteButton();
-  $('pn').hidden = false;
-  $('cx').focus();
+  $('pn').scrollTop = 0;
+  $('cx').focus({ preventScroll: true });
 }
 
 function closePanel() {
   $('pn').hidden = true;
   resetDeleteButton();
-  lastFocused?.focus?.();
+  updateFreeze();
+  updateSessionNumber();
+  lastFocused?.focus?.({ preventScroll: true });
+}
+
+function togglePause() {
+  session.paused = !session.paused;
+  closePanel();
+  showPauseVeil();
 }
 
 /* Fokus keyboard tetap berada di dalam dialog */
@@ -106,7 +201,9 @@ function trapFocus(event) {
     return;
   }
   if (event.key !== 'Tab') return;
-  const items = [...$('pn').querySelectorAll('button,input,textarea')];
+  const items = [...$('pn').querySelectorAll('button,input,textarea,summary')].filter(
+    item => !item.disabled && item.getClientRects().length,
+  );
   const first = items[0];
   const last = items[items.length - 1];
   if (event.shiftKey && document.activeElement === first) {
@@ -121,22 +218,27 @@ function trapFocus(event) {
 /* ---------- Aksi ---------- */
 function setMuted(muted) {
   sound.muted = muted;
-  $('mute').textContent = muted ? '🔇' : '🔊';
-  $('mute').setAttribute('aria-pressed', muted);
-  $('mute').setAttribute('aria-label', muted ? 'Aktifkan suara' : 'Bisukan suara');
   $('cm').checked = muted;
+  if ($('sp')) $('sp').innerHTML = icon(muted ? 'mute' : 'sound');
   if (muted) stopSpeaking();
 }
 
+const typedNotes = () => ({ k1: $('n1').value.trim(), k2: $('n2').value.trim() });
+
 function saveNotes() {
-  const history = readHistory();
-  const record = history.filter(item => isSameChild(item, session.name)).pop();
-  if (!record) {
-    $('inf').textContent = 'Belum ada sesi selesai untuk anak ini.';
+  if (session.running) {
+    session.notes = typedNotes();
+    $('inf').textContent = 'Catatan disimpan bersama sesi ini.';
     return;
   }
-  record.k1 = $('n1').value.trim();
-  record.k2 = $('n2').value.trim();
+  const history = readHistory();
+  const record = history.filter(item => session.name && isSameChild(item, session.name)).pop();
+  if (!record) {
+    $('inf').textContent = 'Belum ada sesi untuk anak ini. Catatan ikut disimpan pada sesi berikutnya.';
+    session.notes = typedNotes();
+    return;
+  }
+  Object.assign(record, typedNotes());
   writeHistory(history);
   enqueue({ sesi: record });
   $('inf').textContent = 'Catatan disimpan pada sesi terakhir.';
@@ -153,36 +255,45 @@ function deleteHistory() {
   }
   writeHistory(readHistory().filter(record => !isSameChild(record, session.name)));
   if (session.name) enqueue({ del: session.name });
+  notesOwner = '';
   renderPanel();
   resetDeleteButton();
   $('inf').textContent = 'Riwayat anak ini sudah dihapus.';
 }
 
-function historyLine(record) {
-  const games = GAMES.map(game => {
-    const r = withDefaults(record.r[game.id]);
-    return `${game.name} ${r.b}/${r.t} (dibantu ${r.h}, ${averageTime(r)}, tepat ${accuracy(r)}, salah pilih ${r.ks}, meleset ${r.km})`;
-  }).join(', ');
+function gameSummary({ game, r, played }) {
+  if (!played) return `${game.name}: belum dimainkan`;
+  return `${game.name}: benar pertama ${r.b}/${r.t}, ulang ${r.u}, dibantu ${r.h}, waktu rata-rata ${averageTime(r)}, ketepatan ${accuracy(r)}, salah pilih ${r.ks}, meleset ${r.km}`;
+}
+
+function historyLine(record, number) {
+  const games = gameRows(record).map(gameSummary).join('; ');
   const notes = record.k1 || record.k2 ? ` | Sebelum: ${record.k1 || '-'}; Sesudah: ${record.k2 || '-'}` : '';
-  return `${formatDate(record.t)} Grade ${record.g}: ${games}${notes}`;
+  const stopped = record.stop ? ' (tidak selesai)' : '';
+  return `Sesi ${number}${stopped}, ${formatDate(record.t)}, Grade ${record.g}: ${games}${notes}`;
 }
 
 function summaryText() {
-  const mode = CONTROL_MODES.find(m => m.id === session.control);
-  const lines = [
-    'Ringkasan Teman Belajar',
-    `Anak: ${session.name || '-'} | Grade ${session.grade} | Kontrol: ${mode.label}`,
-    `Waktu: ${new Date().toLocaleString('id-ID')}`,
-    ...currentResults().map(
-      ({ game, r }) =>
-        `${game.name}: benar pertama ${r.b}/${r.t}, ulang ${r.u}, dibantu ${r.h}, waktu rata-rata ${averageTime(r)}, ketepatan ${accuracy(r)}, salah pilih ${r.ks}, meleset ${r.km}`,
-    ),
-    `Saran: ${suggestGrade(session.results, session.grade)}`,
-    `Kondisi sebelum bermain: ${$('n1').value.trim() || '-'}`,
-    `Respons setelah bermain: ${$('n2').value.trim() || '-'}`,
-  ];
-  const recent = childHistory().slice(-5);
-  if (recent.length) lines.push('Riwayat terakhir:', ...recent.map(historyLine));
+  const { history, number, record } = shownSession();
+  const notes = typedNotes();
+  const lines = ['Ringkasan Teman Belajar, SLB Muhammadiyah Licin', `Kode anak: ${session.name || '-'}`];
+  if (!record) {
+    lines.push('Belum ada sesi.');
+  } else {
+    const status = session.running ? ' (berjalan)' : record.stop ? ' (tidak selesai)' : '';
+    lines.push(
+      `${sessionLabel(number)}${status} | Grade ${record.g} (${GRADES[record.g].label}) | Kontrol: ${modeLabel(record.c)}`,
+      `Waktu: ${record.t ? new Date(record.t).toLocaleString('id-ID') : new Date().toLocaleString('id-ID')}`,
+      ...gameRows(record).map(gameSummary),
+      `Saran: ${suggestGrade(record.r || {}, record.g)}`,
+    );
+  }
+  lines.push(`Kondisi sebelum bermain: ${notes.k1 || '-'}`, `Respons setelah bermain: ${notes.k2 || '-'}`);
+  const recent = history.slice(-5);
+  if (recent.length) {
+    const first = history.length - recent.length + 1;
+    lines.push('Riwayat terakhir:', ...recent.map((item, i) => historyLine(item, first + i)));
+  }
   return lines.join('\n');
 }
 
@@ -193,37 +304,52 @@ function copySummary() {
   const fallback = () => {
     const area = document.createElement('textarea');
     area.value = text;
-    document.body.append(area);
+    $('pn').append(area);
     area.select();
+    let ok = false;
     try {
-      document.execCommand('copy');
-      copied();
+      ok = document.execCommand('copy');
     } catch (e) {
-      $('inf').textContent = 'Gagal menyalin.';
+      /* tidak didukung */
     }
     area.remove();
+    if (ok) copied();
+    else $('inf').textContent = 'Gagal menyalin.';
   };
   if (navigator.clipboard) navigator.clipboard.writeText(text).then(copied, fallback);
   else fallback();
 }
 
-$('mute').onclick = () => setMuted(!sound.muted);
+$('plogo').innerHTML = icon('logo');
 $('cm').onchange = event => setMuted(event.target.checked);
 $('cu').onchange = event => {
   sound.speech = event.target.checked;
   if (!sound.speech) stopSpeaking();
 };
 $('vl').oninput = event => (sound.volume = event.target.value / 100);
-$('pend').onclick = openPanel;
 $('cx').onclick = closePanel;
-$('pn').onclick = event => {
-  if (event.target.id === 'pn') closePanel();
-};
-document.addEventListener('keydown', trapFocus);
-$('sv').onclick = saveNotes;
+$('jd').onclick = togglePause;
 $('ak').onclick = () => {
   closePanel();
-  showSetup();
+  stopSession();
+  openPanel(); /* langsung tampil agar pendamping bisa menulis catatan */
 };
+$('us').onclick = () => {
+  if (session.locked) {
+    $('inf').textContent = 'Uji stik tersedia setelah sesi selesai atau dihentikan.';
+    return;
+  }
+  closePanel();
+  showStickTest();
+};
+/* Catatan yang diketik saat sesi berjalan tidak boleh hilang meski tombol simpan terlewat */
+[$('n1'), $('n2')].forEach(
+  area =>
+    (area.oninput = () => {
+      if (session.running) session.notes = typedNotes();
+    }),
+);
+document.addEventListener('keydown', trapFocus);
+$('sv').onclick = saveNotes;
 $('rs').onclick = deleteHistory;
 $('cp').onclick = copySummary;

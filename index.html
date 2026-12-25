@@ -5,8 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light">
 <meta name="theme-color" content="#ffffff">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%A7%A9%3C/text%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='6' fill='%2322262B'/%3E%3Cg fill='none' stroke='%23fff' stroke-width='1.6' stroke-linejoin='round'%3E%3Ccircle cx='8' cy='8' r='3'/%3E%3Crect x='13.5' y='5' width='6' height='6' rx='1'/%3E%3Cpath d='M12 13l4 6H8z'/%3E%3C/g%3E%3C/svg%3E">
 <title>Teman Belajar</title>
+<link rel="stylesheet" href="css/font.css">
 <link rel="stylesheet" href="css/tokens.css">
 <link rel="stylesheet" href="css/layout.css">
 <link rel="stylesheet" href="css/components.css">
@@ -16,29 +17,62 @@
 </head>
 <body>
 <div id="app">
-  <header id="top">
-    <b id="ttl">Teman Belajar</b>
-    <button id="mute" aria-label="Bisukan suara" aria-pressed="false">🔊</button>
-    <button id="pend" aria-label="Panel Pendamping"><span aria-hidden="true">👩‍🏫</span><span class="tx">Pendamping</span></button>
-    <button id="kunci" aria-label="Tahan 2 detik untuk membuka menu pendamping"><span aria-hidden="true">🔒</span><i></i></button>
-  </header>
   <main id="main" tabindex="-1"><noscript>Aplikasi ini memerlukan JavaScript. Aktifkan JavaScript di peramban.</noscript></main>
 </div>
-<div id="pn" hidden><div class="bx" role="dialog" aria-modal="true" aria-labelledby="pt">
-  <h2 id="pt">Panel Pendamping</h2><p id="who"></p>
-  <table><thead><tr><th>Game<th>Benar pertama<th>Ulang<th>Dibantu<th>Waktu<th>Tepat<th>Salah pilih / meleset</tr></thead><tbody id="tb"></tbody></table>
-  <p class="sub" style="font-size:.85rem">Salah pilih = memilih tujuan yang keliru (pemahaman). Meleset = bola dilepas di luar tujuan atau jalur terputus (kendali gerak).</p><p id="sg"></p><p id="rw"></p>
-  <section id="pk" hidden><h3>Perkembangan</h3><p id="tr"></p><div id="cv"></div><div class="sc"><table><thead><tr><th>Tanggal<th>Grade<th>Benar pertama<th>Dibantu<th>Waktu<th>Tepat</tr></thead><tbody id="pb"></tbody></table></div></section>
-  <label class="nt">Kondisi anak sebelum bermain<textarea id="n1"></textarea></label>
-  <label class="nt">Respons anak setelah bermain<textarea id="n2" placeholder="Contoh: menunjuk sendiri, tersenyum, butuh bantuan..."></textarea></label>
-  <label>Volume <input type="range" id="vl" min="0" max="100" value="60"></label>
-  <label><input type="checkbox" id="cm"> Bisukan semua suara</label>
-  <label><input type="checkbox" id="cu" checked> Suara ucapan instruksi</label>
-  <div class="row"><button id="sv">Simpan catatan</button><button id="cp">Salin ringkasan</button><button id="ak">Akhiri sesi</button><button id="rs">Hapus riwayat anak</button><button id="cx">Tutup</button></div>
-  <p id="inf" role="status"></p>
-  <p style="font-size:.85rem;opacity:.8">Riwayat sesi disimpan di perangkat ini dan di komputer yang menjalankan server.</p>
-</div></div>
+
+<div id="pn" hidden>
+  <div class="bx" role="dialog" aria-modal="true" aria-labelledby="pt">
+    <header class="top"><span class="logo" id="plogo"></span><div class="grow"><b>Teman Belajar</b><small>SLB Muhammadiyah Licin</small></div><button class="chip" id="cx">Tutup</button></header>
+    <div class="column">
+      <div class="menu" id="menu" hidden><button class="cta alt" id="jd">Jeda</button><button class="cta" id="ak">Hentikan sesi</button></div>
+      <h1 id="pt">Perkembangan</h1>
+      <p id="empty" class="card" hidden></p>
+      <div id="data">
+        <div class="stats">
+          <div><b id="st1"></b><small>Benar pertama</small></div>
+          <div><b id="st2"></b><small>Tingkat bantuan</small></div>
+          <div><b id="st3"></b><small>Waktu bermain</small></div>
+        </div>
+        <div class="card" id="chart"><h2 id="ct"></h2><div class="bars" id="cv" role="img"></div><small id="cn"></small></div>
+        <div class="card">
+          <table><thead><tr><th id="sn" scope="col">Sesi<th scope="col">Benar<th scope="col">Bantu<th scope="col">Waktu</tr></thead><tbody id="tb"></tbody></table>
+          <small id="err"></small>
+        </div>
+      </div>
+      <label class="lbl" for="n1">Kondisi sebelum bermain</label><textarea class="area" id="n1" rows="2" maxlength="2000"></textarea>
+      <label class="lbl" for="n2">Respons setelah bermain</label><textarea class="area" id="n2" rows="2" maxlength="2000" placeholder="Contoh: menunjuk sendiri, tersenyum, butuh bantuan"></textarea>
+      <div class="two"><button class="cta alt" id="cp">Salin ringkasan</button><button class="cta" id="sv">Simpan catatan</button></div>
+      <p id="inf" role="status"></p>
+
+      <details id="more">
+        <summary>Lainnya</summary>
+        <div class="card sc">
+          <h2>Data rinci sesi terakhir</h2>
+          <table><thead><tr><th scope="col">Game<th scope="col">Ulang<th scope="col">Rata-rata<th scope="col">Tepat<th scope="col">Salah<th scope="col">Meleset</tr></thead><tbody id="dt"></tbody></table>
+          <small>Salah = salah pilih, memilih tujuan yang keliru (pemahaman). Meleset = bola diletakkan di luar tujuan atau jalur terputus (kendali gerak).</small>
+          <p id="sg"></p>
+        </div>
+        <div class="card sc" id="pk">
+          <h2>Riwayat sesi</h2>
+          <table><thead><tr><th scope="col">Sesi<th scope="col">Tanggal<th scope="col"><abbr title="Grade">Gr.</abbr><th scope="col">Benar<th scope="col">Bantu<th scope="col">Waktu<th scope="col">Tepat</tr></thead><tbody id="pb"></tbody></table>
+          <small id="ps"></small>
+        </div>
+        <div class="card">
+          <h2>Suara</h2>
+          <label>Volume <input type="range" id="vl" min="0" max="100" value="60"></label>
+          <label><input type="checkbox" id="cm"> Bisukan semua suara</label>
+          <label><input type="checkbox" id="cu" checked> Suara ucapan instruksi</label>
+        </div>
+        <button class="cta alt" id="us">Uji tombol stik</button>
+        <button class="cta alt" id="rs">Hapus riwayat anak</button>
+        <small>Riwayat sesi disimpan di perangkat ini dan, bila server dipakai, di komputer yang menjalankan server.</small>
+      </details>
+    </div>
+  </div>
+</div>
+
 <script src="js/core.js" defer></script>
+<script src="js/icons.js" defer></script>
 <script src="js/audio.js" defer></script>
 <script src="js/decision.js" defer></script>
 <script src="js/storage.js" defer></script>
@@ -46,6 +80,7 @@
 <script src="js/game-match.js" defer></script>
 <script src="js/game-path.js" defer></script>
 <script src="js/app.js" defer></script>
+<script src="js/stick.js" defer></script>
 <script src="js/controls.js" defer></script>
 <script src="js/panel.js" defer></script>
 <script src="js/main.js" defer></script>
